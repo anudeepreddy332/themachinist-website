@@ -82,10 +82,18 @@
             letter-spacing: 0.03em;
         }
 
+        .skip-link {
+            background: var(--bg-color);
+            color: var(--text-color);
+            border: 1px solid currentColor;
+        }
+        #main { scroll-margin-top: 80px; }
+
         article p { color: var(--text-color); }
         article a, figcaption a, main .back-link {
             color: var(--text-color);
-            text-decoration: underline var(--accent);
+            text-decoration-line: underline;
+            text-decoration-color: var(--accent);
             text-underline-offset: 0.2em;
         }
         figure {
@@ -240,7 +248,7 @@
     </style>
 </head>
 <body>
-    <a href="#main" class="skip-link">Skip to main content</a>
+    <a href="/bearing-failure-prediction-case-study#main" class="skip-link">Skip to main content</a>
 
     <nav id="nav" role="navigation" aria-label="Main navigation">
         <div class="container">
@@ -313,7 +321,7 @@
         </div>
     </header>
 
-    <main id="main">
+    <main id="main" tabindex="-1">
         <article>
             <h2>How long can the machine keep running?</h2>
             <p>When a bearing starts vibrating more than usual, the maintenance team has a decision to make. Can the inspection wait until the next planned shutdown, or does someone need to stop the machine sooner?</p>
