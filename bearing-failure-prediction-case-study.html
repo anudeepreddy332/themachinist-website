@@ -319,13 +319,13 @@
             <p>When a bearing starts vibrating more than usual, the maintenance team has a decision to make. Can the inspection wait until the next planned shutdown, or does someone need to stop the machine sooner?</p>
             <p>I started by trying to predict <strong>remaining useful life</strong> in hours. I used Set 1 of the IMS bearing dataset, a single experiment in which four bearings ran on the same rig. Two sensors monitored each bearing. Every recording contained 20,480 samples per channel at 20 kHz across all eight channels.</p>
             <p>I measured vibration amplitude, kurtosis and how the signal’s power was distributed across frequencies. I tracked those features over successive recordings, stored them in PostgreSQL and trained Random Forest and LightGBM models. I built a FastAPI endpoint and a Streamlit dashboard around the LightGBM model.</p>
-            <p>The number I originally published was <strong>2.88 hours</strong>. That was the mean absolute error on 77 sensor rows from the last 50 hours of the experiment. Across all 972 test rows, the error was <strong>13.42 hours</strong>. I later withdrew both figures as estimates of failure prediction accuracy. <a href="https://github.com/anudeepreddy332/bearing-failure-prediction/blob/6fcd020f65acbbe1c31be7a258e55b0a12c0d038/docs/archive/README.md">Archived results</a></p>
+            <p>I reported a mean absolute error (MAE) of <strong>2.88 hours</strong> on 77 sensor rows from the final 50 hours of the experiment. Across all 972 test rows, MAE was <strong>13.42 hours</strong>. I later withdrew both figures as estimates of failure prediction accuracy. <a href="https://github.com/anudeepreddy332/bearing-failure-prediction/blob/6fcd020f65acbbe1c31be7a258e55b0a12c0d038/docs/archive/README.md">Archived results</a></p>
 
             <hr>
 
             <h2>What happened on a bearing the model had never seen?</h2>
-            <p>I’d split the data by sensor row. That meant the model could train on one axis of Bearing 3 and get tested on the other axis from the very same recording. The two rows shared a timestamp, a target and features I’d computed from both sensors.</p>
-            <p>There were two more ways test data had influenced the model. I’d normalized features using the full run, and Optuna had used the test set to pick the LightGBM settings.</p>
+            <p>I went back through the code that built the test set. My split treated the two sensors on a bearing as independent examples. One axis could land in training and the other in test, even though both rows shared a timestamp, a target and features computed from both sensors.</p>
+            <p>I’d also normalized features across the full run before splitting it. Then I’d let Optuna choose the LightGBM settings on the same rows I used to report the final score. I had no independent test left.</p>
             <p>I wrote a separate evaluation pipeline to test how much the split mattered. I kept the original feature list and model settings fixed. For each split, I rebuilt the features and used the training rows alone to calculate normalization statistics and fill missing values.</p>
             <p>Only Bearings 3 and 4 had documented damage. I trained on the entire history of Bearing 4 and tested on Bearing 3, then reversed them. For this comparison I still used the original target, the hours remaining until the rig stopped recording.</p>
 
@@ -343,13 +343,13 @@
                 <figcaption>In the new evaluation, the row split shared 1,395 bearing timestamps between training and test. Its 20.14-hour error came from a different test sample than the original report. <a href="https://github.com/anudeepreddy332/bearing-failure-prediction/blob/6fcd020f65acbbe1c31be7a258e55b0a12c0d038/reports/evaluation/phase1_validation_leakage_safe/fold_metrics.csv">Fold results</a></figcaption>
             </figure>
 
-            <p>On Bearing 4, the model’s training error was <strong>0.91 hours</strong>. On Bearing 3, the same model missed by <strong>206.89 hours</strong> on average. Before trying to improve the model, I went back to the experiment records to check how the failure times had been measured.</p>
+            <p>I went back to the final 50 hours of the run. This time I scored all 354 sensor rows for each held-out bearing. MAE was <strong>157.87 hours on Bearing 3</strong> and <strong>7.22 hours on Bearing 4</strong>. That gap made me question the one thing I’d taken for granted. How had the experimenters determined when each bearing failed?</p>
 
             <hr>
 
             <h2>What the clock could predict without vibration</h2>
             <p>The experiment records described an inner race defect on Bearing 3 and a rolling element defect on Bearing 4. They documented the damage found by the end of the run. Neither record said when the bearing failed.</p>
-            <p>My labeling code had used the last recording as the failure time for both bearings. So even when the vibration signals looked quite different, the two bearings always had exactly the same number of hours left.</p>
+            <p>My labeling code had used the last recording as the failure time for both bearings. That gave both bearings the same countdown, even when their vibration signals looked quite different.</p>
 
             <figure>
                 <div class="plot">
@@ -375,7 +375,8 @@
             <hr>
 
             <h2>From predicting failure to detecting a change</h2>
-            <p>I dropped the remaining-life prediction and built a condition monitor. It flagged bearings whose vibration had moved away from their own early readings and stayed there. That gave me a candidate for inspection without requiring a failure date.</p>
+            <p>Tuning LightGBM again could only help it predict when recording stopped. To estimate remaining life, I needed a failure time or at least a window in which the failure occurred. I checked <a href="https://github.com/anudeepreddy332/bearing-failure-prediction/blob/6fcd020f65acbbe1c31be7a258e55b0a12c0d038/data/manifests/ims_set2_event_evidence/v1/adjudication_summary.json">IMS Set 2</a> for that evidence and found the same gap.</p>
+            <p>So I built a condition monitor around a question I could answer from the readings alone. Had a bearing’s vibration moved away from its own baseline and stayed there?</p>
             <p>I rebuilt the pipeline so I could trace an alert back to the sensor readings that triggered it. I recorded a hash for each file, mapped each channel to its bearing and replayed the recordings in order. The monitor could use only what was available at the time of each decision.</p>
             <p>The first 288 observations established a baseline for each sensor. For each new reading, I measured the median distance to its ten closest baseline examples and averaged the scores from both sensors. The monitor withheld a decision during calibration or when it lacked either sensor reading.</p>
             <p>To keep an isolated spike from triggering an inspection alert, I required six consecutive readings above the threshold. The alert cleared after six consecutive readings at or below a lower reset threshold.</p>
@@ -395,13 +396,13 @@
                 <figcaption>Bearing 1 triggered first, cleared and triggered again. Its final condition was undocumented, so I couldn’t tell whether those alerts were false alarms. <a href="https://github.com/anudeepreddy332/bearing-failure-prediction/blob/6fcd020f65acbbe1c31be7a258e55b0a12c0d038/reports/evaluation/ims_set1_clock_comparator_proof_v1/trajectory_metrics.jsonl">Bearing histories</a></figcaption>
             </figure>
 
-            <p>The monitor and timer disagreed at <strong>4,311 of 8,624</strong> matched bearing timestamps, including calibration. Vibration clearly changed when the alerts came on. Would I trust those alerts to decide which bearing to inspect first?</p>
+            <p>The monitor and timer disagreed at <strong>4,311 of 8,624</strong> matched bearing timestamps, including calibration. Disagreement alone couldn’t tell me which approach made better inspection decisions. Would the monitor at least point me to the same bearing first if I changed its settings?</p>
 
             <hr>
 
             <h2>Why I stopped short of recommending inspections</h2>
             <p>Before running the comparison, I’d set two conditions. As I varied the monitor settings, the bearings had to keep the same order both by how often they were in alert and by when they first triggered.</p>
-            <p>One test changed only how long a deviation had to persist. I raised the requirement from six consecutive readings to twelve and replayed the same recordings.</p>
+            <p>Waiting longer filters out brief spikes but delays the response to a sustained change. I doubled the persistence requirement from six consecutive readings to twelve and replayed the same recordings.</p>
 
             <figure class="ranking">
                 <div class="plot">
@@ -431,7 +432,7 @@
             </figure>
 
             <p><strong>Six of the eight variations changed the ranking.</strong> I’d saved the total counts for each variation but left out the first alert timestamps. That meant I couldn’t check the second condition for any of the eight.</p>
-            <p><strong>I stopped at condition monitoring.</strong> I could reproduce every alert under the original settings. I couldn’t justify moving an inspection ahead of the next shutdown when a single setting could reverse which bearing looked most urgent.</p>
+            <p><strong>I stopped at condition monitoring.</strong> I could reproduce the alerts. I already knew which bearings had damage. Tuning the rule until those bearings came first would repeat my original mistake of using the same data to choose a model and judge it. The rule failed the checks I’d set in advance, so I rejected it for scheduling inspections.</p>
             <p><a href="https://github.com/anudeepreddy332/bearing-failure-prediction">Project on GitHub</a> · <a href="https://github.com/anudeepreddy332/bearing-failure-prediction/blob/6fcd020f65acbbe1c31be7a258e55b0a12c0d038/docs/RESEARCH_CLOSEOUT.md">Research closeout and claims ledger</a></p>
         </article>
         <a href="index.html#projects" class="back-link">← Back to Projects</a>
