@@ -5,16 +5,16 @@
     <script src="theme-init.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Which Bearing Should I Inspect First? | The Machinist</title>
-    <meta name="description" content="I built a bearing failure model, traced its target to the test rig’s clock and tested whether vibration alerts could guide maintenance inspections.">
+    <title>Bearing Failure Prediction and Condition Monitoring | The Machinist</title>
+    <meta name="description" content="I used vibration data from an industrial bearing test rig to estimate remaining useful life, then tested whether the same signals could guide inspections.">
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://themachinist.org/bearing-failure-prediction-case-study">
-    <meta property="og:title" content="Which Bearing Should I Inspect First? | The Machinist">
-    <meta property="og:description" content="I built a bearing failure model, traced its target to the test rig’s clock and tested whether vibration alerts could guide maintenance inspections.">
+    <meta property="og:title" content="Bearing Failure Prediction and Condition Monitoring | The Machinist">
+    <meta property="og:description" content="I used vibration data from an industrial bearing test rig to estimate remaining useful life, then tested whether the same signals could guide inspections.">
     <meta property="og:image" content="https://themachinist.org/og-default.png">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Which Bearing Should I Inspect First? | The Machinist">
-    <meta name="twitter:description" content="I built a bearing failure model, traced its target to the test rig’s clock and tested whether vibration alerts could guide maintenance inspections.">
+    <meta name="twitter:title" content="Bearing Failure Prediction and Condition Monitoring | The Machinist">
+    <meta name="twitter:description" content="I used vibration data from an industrial bearing test rig to estimate remaining useful life, then tested whether the same signals could guide inspections.">
     <meta name="twitter:image" content="https://themachinist.org/og-default.png">
     <link rel="canonical" href="https://themachinist.org/bearing-failure-prediction-case-study">
     <meta name="keywords" content="Predictive Maintenance, Bearing Failure, Machine Learning, Model Evaluation, LightGBM, Manufacturing, Condition Monitoring">
@@ -40,17 +40,48 @@
         }
         .cra-breadcrumb a:hover { color: var(--text-color); }
         .cra-breadcrumb-sep { opacity: 0.4; }
-        header h1 {
+        .bfp-header {
+            text-align: left;
+            padding: calc(var(--spacing-xl) + 60px) var(--spacing-md) var(--spacing-lg);
+            background: var(--section-bg);
+            border-bottom: 1px solid var(--border-color);
+        }
+        .bfp-header .container {
+            max-width: 860px;
+            margin: 0 auto;
+        }
+
+        .bfp-header h1 {
             font-size: clamp(1.6rem, 4vw, 2.2rem);
             font-weight: 800;
+            letter-spacing: -0.025em;
+            line-height: 1.2;
+            margin-bottom: 14px;
+            color: var(--text-color);
         }
         .bfp-subtitle {
-            max-width: 590px;
-            margin: 0 auto var(--spacing-lg);
+            font-size: 0.98rem;
             color: var(--text-secondary);
-            font-size: 0.975rem;
-            font-style: italic;
+            line-height: 1.7;
+            margin: 0;
+            max-width: 700px;
         }
+        .bfp-tech-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .bfp-tech-tag {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 3px 10px;
+            letter-spacing: 0.03em;
+        }
+
         article p { color: var(--text-color); }
         article a, figcaption a, main .back-link {
             color: var(--text-color);
@@ -76,8 +107,7 @@
         }
         .ranking {
             max-width: 590px;
-            margin: 0 auto;
-            text-align: left;
+            margin: var(--spacing-lg) auto;
         }
         .rank-head, .bar-label, .scale, .legend {
             display: flex;
@@ -184,9 +214,12 @@
         }
         .states span:last-child::before { background: var(--border-color); }
         .timeline-scale { margin-left: 5.5rem; }
+        @media (max-width: 700px) {
+            .bfp-header { padding: calc(var(--spacing-xl) + 60px) 16px 32px; }
+        }
         @media (max-width: 600px) {
             .plot { padding: var(--spacing-sm); }
-            header .container { padding: 0; }
+
             .rank-flow, .rank-flow li { gap: 6px; }
             .rank-flow li {
                 flex-direction: column;
@@ -259,7 +292,7 @@
         </div>
     </nav>
 
-    <header style="text-align: center; padding: calc(var(--spacing-xl) + 60px) var(--spacing-md) var(--spacing-lg); background: var(--section-bg);">
+    <header class="bfp-header">
         <div class="container">
             <nav class="cra-breadcrumb" aria-label="Breadcrumb">
                 <a href="index.html#learning-log">Learning Log</a>
@@ -268,8 +301,108 @@
                 <span class="cra-breadcrumb-sep">/</span>
                 <strong>Bearing Failure Prediction</strong>
             </nav>
-            <h1>Which Bearing Should I Inspect First?</h1>
-            <p class="bfp-subtitle">I built a vibration monitor for four bearings on one test rig. When I doubled the number of consecutive readings needed to trigger an alert, Bearing 3 went from first to last.</p>
+            <h1>Bearing Failure Prediction and Condition Monitoring</h1>
+            <p class="bfp-subtitle">I used 2,156 vibration recordings to investigate whether a maintenance team could predict how long a bearing would last and decide when to inspect it.</p>
+            <div class="bfp-tech-row">
+                <span class="bfp-tech-tag">Python</span>
+                <span class="bfp-tech-tag">Signal Processing</span>
+                <span class="bfp-tech-tag">LightGBM</span>
+                <span class="bfp-tech-tag">PostgreSQL</span>
+                <span class="bfp-tech-tag">FastAPI</span>
+            </div>
+        </div>
+    </header>
+
+    <main id="main">
+        <article>
+            <h2>How long can the machine keep running?</h2>
+            <p>When a bearing starts vibrating more than usual, the maintenance team has a decision to make. Can the inspection wait until the next planned shutdown, or does someone need to stop the machine sooner?</p>
+            <p>I started by trying to predict <strong>remaining useful life</strong> in hours. I used Set 1 of the IMS bearing dataset, a single experiment in which four bearings ran on the same rig. Two sensors monitored each bearing. Every recording contained 20,480 samples per channel at 20 kHz across all eight channels.</p>
+            <p>I measured vibration amplitude, kurtosis and how the signal’s power was distributed across frequencies. I tracked those features over successive recordings, stored them in PostgreSQL and trained Random Forest and LightGBM models. I built a FastAPI endpoint and a Streamlit dashboard around the LightGBM model.</p>
+            <p>The number I originally published was <strong>2.88 hours</strong>. That was the mean absolute error on 77 sensor rows from the last 50 hours of the experiment. Across all 972 test rows, the error was <strong>13.42 hours</strong>. I later withdrew both figures as estimates of failure prediction accuracy. <a href="https://github.com/anudeepreddy332/bearing-failure-prediction/blob/6fcd020f65acbbe1c31be7a258e55b0a12c0d038/docs/archive/README.md">Archived results</a></p>
+
+            <hr>
+
+            <h2>What happened on a bearing the model had never seen?</h2>
+            <p>I’d split the data by sensor row. That meant the model could train on one axis of Bearing 3 and get tested on the other axis from the very same recording. The two rows shared a timestamp, a target and features I’d computed from both sensors.</p>
+            <p>There were two more ways test data had influenced the model. I’d normalized features using the full run, and Optuna had used the test set to pick the LightGBM settings.</p>
+            <p>I wrote a separate evaluation pipeline to test how much the split mattered. I kept the original feature list and model settings fixed. For each split, I rebuilt the features and used the training rows alone to calculate normalization statistics and fill missing values.</p>
+            <p>Only Bearings 3 and 4 had documented damage. I trained on the entire history of Bearing 4 and tested on Bearing 3, then reversed them. For this comparison I still used the original target, the hours remaining until the rig stopped recording.</p>
+
+            <figure>
+                <div class="plot">
+                    <h3>MAE against the run-end proxy</h3>
+                    <div class="bar-label"><span>Split by sensor row</span><strong>20.14 h</strong></div>
+                    <div class="track control" aria-hidden="true"><i style="width: 8.0561%"></i></div>
+                    <div class="bar-label"><span>Train on 4, hold out 3</span><strong>206.89 h</strong></div>
+                    <div class="track" aria-hidden="true"><i style="width: 82.7568%"></i></div>
+                    <div class="bar-label"><span>Train on 3, hold out 4</span><strong>246.02 h</strong></div>
+                    <div class="track" aria-hidden="true"><i style="width: 98.4076%"></i></div>
+                    <div class="scale" aria-hidden="true"><span>0</span><span>125</span><span>250 hours</span></div>
+                </div>
+                <figcaption>In the new evaluation, the row split shared 1,395 bearing timestamps between training and test. Its 20.14-hour error came from a different test sample than the original report. <a href="https://github.com/anudeepreddy332/bearing-failure-prediction/blob/6fcd020f65acbbe1c31be7a258e55b0a12c0d038/reports/evaluation/phase1_validation_leakage_safe/fold_metrics.csv">Fold results</a></figcaption>
+            </figure>
+
+            <p>On Bearing 4, the model’s training error was <strong>0.91 hours</strong>. On Bearing 3, the same model missed by <strong>206.89 hours</strong> on average. Before trying to improve the model, I went back to the experiment records to check how the failure times had been measured.</p>
+
+            <hr>
+
+            <h2>What the clock could predict without vibration</h2>
+            <p>The experiment records described an inner race defect on Bearing 3 and a rolling element defect on Bearing 4. They documented the damage found by the end of the run. Neither record said when the bearing failed.</p>
+            <p>My labeling code had used the last recording as the failure time for both bearings. So even when the vibration signals looked quite different, the two bearings always had exactly the same number of hours left.</p>
+
+            <figure>
+                <div class="plot">
+                    <h3>Share of vibration power at 5–10 kHz</h3>
+                    <div class="legend"><span>Bearing 3</span><span>Bearing 4</span></div>
+                    <div class="trace">
+                        <div class="ticks" aria-hidden="true"><span>60%</span><span>30%</span><span>0%</span></div>
+                        <img src="images/portfolio-projects/ims-bearing-failure-prediction/spectral-power.png" width="1920" height="396" loading="lazy" alt="Across the same recordings, Bearing 3 has about 40 to 52 percent of its vibration power in this band. Bearing 4 has about 13 to 31 percent.">
+                    </div>
+                    <h3>Hours to the last recording for both bearings</h3>
+                    <div class="trace">
+                        <div class="ticks" aria-hidden="true"><span>900</span><span>450</span><span>0</span></div>
+                        <img src="images/portfolio-projects/ims-bearing-failure-prediction/run-countdown.png" width="1920" height="396" loading="lazy" alt="The labels for bearings 3 and 4 coincide at every recording, falling from about 828 hours to zero. Gaps in recording cause steep drops.">
+                    </div>
+                    <div class="scale trace-scale"><span>Recording 1</span><span>2,156</span></div>
+                </div>
+                <figcaption>The top plot averages the two sensors on each bearing. Below, both bearings share one countdown. The sharp drops mark gaps between recordings. <a href="https://github.com/anudeepreddy332/bearing-failure-prediction/blob/6fcd020f65acbbe1c31be7a258e55b0a12c0d038/reports/evaluation/ims_set1_phase_e_identifiability_v1/validation_report.md">Clock test</a></figcaption>
+            </figure>
+
+            <p>I tested that directly. I took the starting value of the label from one bearing and subtracted the time elapsed at each recording of the other. I repeated the test in both directions.</p>
+            <p><strong>The clock reproduced all 4,312 held-out labels with zero seconds of error.</strong> I could have built a perfect model for this target and still had no idea whether a bearing would survive until the next shutdown.</p>
+
+            <hr>
+
+            <h2>From predicting failure to detecting a change</h2>
+            <p>I dropped the remaining-life prediction and built a condition monitor. It flagged bearings whose vibration had moved away from their own early readings and stayed there. That gave me a candidate for inspection without requiring a failure date.</p>
+            <p>I rebuilt the pipeline so I could trace an alert back to the sensor readings that triggered it. I recorded a hash for each file, mapped each channel to its bearing and replayed the recordings in order. The monitor could use only what was available at the time of each decision.</p>
+            <p>The first 288 observations established a baseline for each sensor. For each new reading, I measured the median distance to its ten closest baseline examples and averaged the scores from both sensors. The monitor withheld a decision during calibration or when it lacked either sensor reading.</p>
+            <p>To keep an isolated spike from triggering an inspection alert, I required six consecutive readings above the threshold. The alert cleared after six consecutive readings at or below a lower reset threshold.</p>
+            <p>I then compared the monitor with a timer that switched on after seven days for every bearing on the rig.</p>
+
+            <figure>
+                <div class="plot">
+                    <h3>Vibration alerts vs. a seven-day timer</h3>
+                    <div class="legend states"><span>In alert</span><span>Calibrating</span><span>Off</span></div>
+                    <div class="timeline"><span>Timer</span><div class="track" role="img" aria-label="The timer stayed on from recording 157 through 2,156"><span style="flex: 156"></span><i style="flex: 2000"></i></div></div>
+                    <div class="timeline"><span>Bearing 1</span><div class="track" role="img" aria-label="Persistent alert on recordings 530 to 1,030 and 1,515 to 2,156"><span class="baseline" style="flex: 288"></span><span style="flex: 241"></span><i style="flex: 501"></i><span style="flex: 484"></span><i style="flex: 642"></i></div></div>
+                    <div class="timeline"><span>Bearing 2</span><div class="track" role="img" aria-label="Persistent alert on recordings 1,761 to 2,156"><span class="baseline" style="flex: 288"></span><span style="flex: 1472"></span><i style="flex: 396"></i></div></div>
+                    <div class="timeline"><span>Bearing 3</span><div class="track" role="img" aria-label="Persistent alert on recordings 922 to 2,156"><span class="baseline" style="flex: 288"></span><span style="flex: 633"></span><i style="flex: 1235"></i></div></div>
+                    <div class="timeline"><span>Bearing 4</span><div class="track" role="img" aria-label="Persistent alert on recordings 1,242 to 2,156"><span class="baseline" style="flex: 288"></span><span style="flex: 953"></span><i style="flex: 915"></i></div></div>
+                    <div class="scale timeline-scale"><span>Recording 1</span><span>2,156</span></div>
+                </div>
+                <figcaption>Bearing 1 triggered first, cleared and triggered again. Its final condition was undocumented, so I couldn’t tell whether those alerts were false alarms. <a href="https://github.com/anudeepreddy332/bearing-failure-prediction/blob/6fcd020f65acbbe1c31be7a258e55b0a12c0d038/reports/evaluation/ims_set1_clock_comparator_proof_v1/trajectory_metrics.jsonl">Bearing histories</a></figcaption>
+            </figure>
+
+            <p>The monitor and timer disagreed at <strong>4,311 of 8,624</strong> matched bearing timestamps, including calibration. Vibration clearly changed when the alerts came on. Would I trust those alerts to decide which bearing to inspect first?</p>
+
+            <hr>
+
+            <h2>Why I stopped short of recommending inspections</h2>
+            <p>Before running the comparison, I’d set two conditions. As I varied the monitor settings, the bearings had to keep the same order both by how often they were in alert and by when they first triggered.</p>
+            <p>One test changed only how long a deviation had to persist. I raised the requirement from six consecutive readings to twelve and replayed the same recordings.</p>
+
             <figure class="ranking">
                 <div class="plot">
                     <div class="rank-head"><span>6 readings</span><span>12 readings</span></div>
@@ -294,100 +427,11 @@
                         </ol>
                     </div>
                 </div>
-                <figcaption>Each column ranks the same four bearings by how many of the 1,868 readings after calibration were in alert.</figcaption>
-            </figure>
-        </div>
-    </header>
-
-    <main id="main">
-        <article>
-            <h2>Could the bearing last until the next shutdown?</h2>
-            <p>I wanted to use vibration to estimate how many hours a bearing had left. A maintenance team could use that estimate to decide whether to wait for a planned stop or bring an inspection forward.</p>
-            <p>I used Set 1 of the IMS bearing dataset. Four bearings shared one test rig, with two vibration channels per bearing. Each of the 2,156 recordings contained 20,480 samples per channel at 20 kHz.</p>
-            <p>I measured vibration amplitude, kurtosis and power across frequency bands, then calculated rolling averages and trends. I stored the features in PostgreSQL, trained Random Forest and LightGBM models and exposed the LightGBM estimates through FastAPI and a Streamlit dashboard.</p>
-            <p>Every estimate on the dashboard was in hours. How far off would it be on a bearing the model had never seen?</p>
-
-            <hr>
-
-            <h2>How the same bearing ended up on both sides of the test</h2>
-            <p>I wanted both sets to include examples close to the end of the run. So I grouped sensor rows by the remaining life I’d assigned them and split each group between training and test.</p>
-            <p>One recording of Bearing 3 produced two rows. One axis could go into training and the other into test. They shared a timestamp, a label and features I’d calculated across both axes.</p>
-            <p>I’d also normalized features using the full history and let Optuna score each trial on the test set. I withdrew the <a href="https://github.com/anudeepreddy332/bearing-failure-prediction/blob/6fcd020f65acbbe1c31be7a258e55b0a12c0d038/docs/archive/README.md">original accuracy claims</a>.</p>
-            <p>I kept the LightGBM settings fixed, rebuilt features within each fold and used only training rows to fit normalization and imputation. Then I compared the row split with holding out a whole bearing.</p>
-
-            <figure>
-                <div class="plot">
-                    <h3>MAE against the run-end proxy</h3>
-                    <div class="bar-label"><span>Split by sensor row</span><strong>20.14 h</strong></div>
-                    <div class="track control" aria-hidden="true"><i style="width: 8.0561%"></i></div>
-                    <div class="bar-label"><span>Train on 4, hold out 3</span><strong>206.89 h</strong></div>
-                    <div class="track" aria-hidden="true"><i style="width: 82.7568%"></i></div>
-                    <div class="bar-label"><span>Train on 3, hold out 4</span><strong>246.02 h</strong></div>
-                    <div class="track" aria-hidden="true"><i style="width: 98.4076%"></i></div>
-                    <div class="scale" aria-hidden="true"><span>0</span><span>125</span><span>250 hours</span></div>
-                </div>
-                <figcaption>In the rerun, 1,395 bearing timestamps still appeared on both sides of the row split. With a whole bearing held out, mean absolute error exceeded 200 hours in both directions. <a href="https://github.com/anudeepreddy332/bearing-failure-prediction/blob/6fcd020f65acbbe1c31be7a258e55b0a12c0d038/reports/evaluation/phase1_validation_leakage_safe/fold_metrics.csv">Fold results</a></figcaption>
+                <figcaption>Bearing 3 went from first to last. Each count is the number of readings in alert out of 1,868 after calibration. <a href="https://github.com/anudeepreddy332/bearing-failure-prediction/blob/6fcd020f65acbbe1c31be7a258e55b0a12c0d038/reports/evaluation/ims_set1_clock_comparator_proof_v1/sensitivity_stability.json">Sensitivity results</a></figcaption>
             </figure>
 
-            <p>When I trained on Bearing 4, the average error on its own data was just <strong>0.91 hours</strong>. On Bearing 3 it was <strong>206.89 hours</strong>. These were the only two bearings with documented damage, and they’d run side by side. I went back to the labels.</p>
-
-            <hr>
-
-            <h2>Two different faults, one countdown</h2>
-            <p>Bearing 3 had an inner race defect. Bearing 4 had a rolling element defect. The experiment documented both by the end of the run, but the records gave me no time of failure for either bearing.</p>
-            <p>My labeling code had set zero at the last recording and counted backwards. The rig stopped recording both bearings at the same second.</p>
-
-            <figure>
-                <div class="plot">
-                    <h3>Share of vibration power at 5–10 kHz</h3>
-                    <div class="legend"><span>Bearing 3</span><span>Bearing 4</span></div>
-                    <div class="trace">
-                        <div class="ticks" aria-hidden="true"><span>60%</span><span>30%</span><span>0%</span></div>
-                        <img src="images/portfolio-projects/ims-bearing-failure-prediction/spectral-power.png" width="1920" height="396" loading="lazy" alt="Across the same recordings, Bearing 3 has about 40 to 52 percent of its vibration power in this band. Bearing 4 has about 13 to 31 percent.">
-                    </div>
-                    <h3>Hours to the last recording for both bearings</h3>
-                    <div class="trace">
-                        <div class="ticks" aria-hidden="true"><span>900</span><span>450</span><span>0</span></div>
-                        <img src="images/portfolio-projects/ims-bearing-failure-prediction/run-countdown.png" width="1920" height="396" loading="lazy" alt="The labels for bearings 3 and 4 coincide at every recording, falling from about 828 hours to zero. Gaps in recording cause steep drops.">
-                    </div>
-                    <div class="scale trace-scale"><span>Recording 1</span><span>2,156</span></div>
-                </div>
-                <figcaption>The top plot averages the two sensors on each bearing. Below, both bearings share one countdown. The sharp drops mark gaps between recordings. <a href="https://github.com/anudeepreddy332/bearing-failure-prediction/blob/6fcd020f65acbbe1c31be7a258e55b0a12c0d038/reports/evaluation/ims_set1_phase_e_identifiability_v1/validation_report.md">Clock test</a></figcaption>
-            </figure>
-
-            <p>Could I reproduce every label using just a clock? I took the starting countdown from Bearing 4 and subtracted the time elapsed at each recording of Bearing 3. Then I swapped bearings.</p>
-            <p><strong>The largest error across 4,312 held-out timestamps was zero seconds.</strong> The clock reconstructed the label exactly because the starting value already gave away the end of the experiment. The actual failure times were still unknown.</p>
-
-            <hr>
-
-            <h2>Could I at least flag a change worth inspecting?</h2>
-            <p>When I tried to rebuild the original pipeline, I couldn’t find the code that populated an intermediate PostgreSQL table. For the condition monitor, I wanted to be able to trace any alert back to the recordings that produced it.</p>
-            <p>I hashed the files, mapped each channel to its bearing and built a replay that processed recordings in order. The monitor had access only to current and past vibration features. I kept the run-end labels out of scoring.</p>
-            <p>For each sensor, I used the first 288 observations as a baseline. The score was the median distance to the ten closest baseline examples. I averaged the two sensor scores for each bearing. During calibration or if either view was missing, the monitor abstained.</p>
-            <p>I required six consecutive readings above a threshold to raise an alert. To keep it from switching on and off near that threshold, I required six readings in a row at or below a lower threshold to clear it.</p>
-
-            <figure>
-                <div class="plot">
-                    <h3>Vibration alerts vs. a seven-day timer</h3>
-                    <div class="legend states"><span>In alert</span><span>Calibrating</span><span>Off</span></div>
-                    <div class="timeline"><span>Timer</span><div class="track" role="img" aria-label="The timer stayed on from recording 157 through 2,156"><span style="flex: 156"></span><i style="flex: 2000"></i></div></div>
-                    <div class="timeline"><span>Bearing 1</span><div class="track" role="img" aria-label="Persistent alert on recordings 530 to 1,030 and 1,515 to 2,156"><span class="baseline" style="flex: 288"></span><span style="flex: 241"></span><i style="flex: 501"></i><span style="flex: 484"></span><i style="flex: 642"></i></div></div>
-                    <div class="timeline"><span>Bearing 2</span><div class="track" role="img" aria-label="Persistent alert on recordings 1,761 to 2,156"><span class="baseline" style="flex: 288"></span><span style="flex: 1472"></span><i style="flex: 396"></i></div></div>
-                    <div class="timeline"><span>Bearing 3</span><div class="track" role="img" aria-label="Persistent alert on recordings 922 to 2,156"><span class="baseline" style="flex: 288"></span><span style="flex: 633"></span><i style="flex: 1235"></i></div></div>
-                    <div class="timeline"><span>Bearing 4</span><div class="track" role="img" aria-label="Persistent alert on recordings 1,242 to 2,156"><span class="baseline" style="flex: 288"></span><span style="flex: 953"></span><i style="flex: 915"></i></div></div>
-                    <div class="scale timeline-scale"><span>Recording 1</span><span>2,156</span></div>
-                </div>
-                <figcaption>The timer switched on for all bearings after seven days. Bearing 1 was the first to trigger on vibration. Its final condition was undocumented, so I couldn’t classify its alerts as false alarms. <a href="https://github.com/anudeepreddy332/bearing-failure-prediction/blob/6fcd020f65acbbe1c31be7a258e55b0a12c0d038/reports/evaluation/ims_set1_clock_comparator_proof_v1/trajectory_metrics.jsonl">Bearing histories</a></figcaption>
-            </figure>
-
-            <p>The monitor and the timer disagreed at <strong>4,311 of 8,624</strong> matched bearing timestamps, including calibration. If I was going to use that difference to prioritize inspections, I needed to know how much the order depended on my settings.</p>
-
-            <hr>
-
-            <h2>Why I kept it out of production</h2>
-            <p>I’d set two requirements for the ranking before running the comparison. Across the sensitivity checks, the bearings had to stay in the same order by the fraction of readings in alert. The order in which they first triggered also had to hold up.</p>
-            <p>That’s where Bearing 3 went from first to last. Requiring twelve consecutive readings instead of six cut its count from 1,235 to 334. <strong>Six of eight settings changed the ranking.</strong> I’d saved only the totals for each variant. Without the first alert timestamps, I couldn’t verify the order of onset in any of the eight.</p>
-            <p><strong>I ruled out the inspection policy.</strong> I could replay exactly when each bearing deviated from its baseline under the original settings. I couldn’t justify asking a maintenance team to inspect Bearing 3 ahead of Bearing 4.</p>
+            <p><strong>Six of the eight variations changed the ranking.</strong> I’d saved the total counts for each variation but left out the first alert timestamps. That meant I couldn’t check the second condition for any of the eight.</p>
+            <p><strong>I stopped at condition monitoring.</strong> I could reproduce every alert under the original settings. I couldn’t justify moving an inspection ahead of the next shutdown when a single setting could reverse which bearing looked most urgent.</p>
             <p><a href="https://github.com/anudeepreddy332/bearing-failure-prediction">Project on GitHub</a> · <a href="https://github.com/anudeepreddy332/bearing-failure-prediction/blob/6fcd020f65acbbe1c31be7a258e55b0a12c0d038/docs/RESEARCH_CLOSEOUT.md">Research closeout and claims ledger</a></p>
         </article>
         <a href="index.html#projects" class="back-link">← Back to Projects</a>
@@ -415,8 +459,8 @@
     {
       "@context": "https://schema.org",
       "@type": "Article",
-      "headline": "Which Bearing Should I Inspect First?",
-      "description": "I built a bearing failure model, traced its target to the test rig’s clock and tested whether vibration alerts could guide maintenance inspections.",
+      "headline": "Bearing Failure Prediction and Condition Monitoring",
+      "description": "I used vibration data from an industrial bearing test rig to estimate remaining useful life, then tested whether the same signals could guide inspections.",
       "author": {
         "@type": "Person",
         "name": "Anudeep Reddy",
