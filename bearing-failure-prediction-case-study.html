@@ -5,19 +5,19 @@
     <script src="theme-init.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bearing Failure Prediction | The Machinist</title>
-    <meta name="description" content="How stratified sampling and weighted loss functions fixed a failing bearing fault classifier, taking it from 52% accuracy to production-ready.">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://themachinist.org/bearing-failure-prediction-case-study.html">
-    <meta property="og:title" content="Bearing Failure Prediction | The Machinist">
-    <meta property="og:description" content="How stratified sampling and weighted loss functions fixed a failing bearing fault classifier, taking it from 52% accuracy to production-ready.">
+    <title>Bearing Failure Prediction and Condition Monitoring | The Machinist</title>
+    <meta name="description" content="I used vibration data from an industrial bearing test rig to estimate remaining useful life, then tested whether the same signals could guide inspections.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://themachinist.org/bearing-failure-prediction-case-study">
+    <meta property="og:title" content="Bearing Failure Prediction and Condition Monitoring | The Machinist">
+    <meta property="og:description" content="I used vibration data from an industrial bearing test rig to estimate remaining useful life, then tested whether the same signals could guide inspections.">
     <meta property="og:image" content="https://themachinist.org/og-default.png">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Bearing Failure Prediction | The Machinist">
-    <meta name="twitter:description" content="How stratified sampling and weighted loss functions fixed a failing bearing fault classifier, taking it from 52% accuracy to production-ready.">
+    <meta name="twitter:title" content="Bearing Failure Prediction and Condition Monitoring | The Machinist">
+    <meta name="twitter:description" content="I used vibration data from an industrial bearing test rig to estimate remaining useful life, then tested whether the same signals could guide inspections.">
     <meta name="twitter:image" content="https://themachinist.org/og-default.png">
-    <link rel="canonical" href="https://themachinist.org/bearing-failure-prediction-case-study.html">
-    <meta name="keywords" content="Predictive Maintenance, Bearing Failure, Machine Learning, RUL Prediction, LightGBM, Manufacturing, Condition Monitoring">
+    <link rel="canonical" href="https://themachinist.org/bearing-failure-prediction-case-study">
+    <meta name="keywords" content="Predictive Maintenance, Bearing Failure, Machine Learning, Model Evaluation, LightGBM, Manufacturing, Condition Monitoring">
     <meta name="author" content="Anudeep Reddy">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -40,19 +40,202 @@
         }
         .cra-breadcrumb a:hover { color: var(--text-color); }
         .cra-breadcrumb-sep { opacity: 0.4; }
-        header h1 {
+        .bfp-header {
+            text-align: left;
+            padding: calc(var(--spacing-xl) + 60px) var(--spacing-md) var(--spacing-lg);
+            background: var(--section-bg);
+            border-bottom: 1px solid var(--border-color);
+        }
+        .bfp-header .container {
+            max-width: 860px;
+            margin: 0 auto;
+        }
+
+        .bfp-header h1 {
             font-size: clamp(1.6rem, 4vw, 2.2rem);
             font-weight: 800;
+            letter-spacing: -0.025em;
+            line-height: 1.2;
+            margin-bottom: 14px;
+            color: var(--text-color);
         }
         .bfp-subtitle {
+            font-size: 0.98rem;
             color: var(--text-secondary);
-            font-size: 0.975rem;
-            font-style: italic;
+            line-height: 1.7;
+            margin: 0;
+            max-width: 700px;
         }
-        pre {
-            overflow-x: auto;
-            max-width: 100%;
-            white-space: pre;
+        .bfp-tech-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .bfp-tech-tag {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 3px 10px;
+            letter-spacing: 0.03em;
+        }
+
+        article p { color: var(--text-color); }
+        article a, figcaption a, main .back-link {
+            color: var(--text-color);
+            text-decoration: underline var(--accent);
+            text-underline-offset: 0.2em;
+        }
+        figure {
+            margin: var(--spacing-lg) auto;
+            font-size: 0.9rem;
+            font-variant-numeric: tabular-nums;
+        }
+        .plot {
+            padding: var(--spacing-md);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--card-bg);
+        }
+        .plot h3 { margin: 0 0 var(--spacing-sm); }
+        figcaption {
+            margin-top: 12px;
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+        .ranking {
+            max-width: 590px;
+            margin: var(--spacing-lg) auto;
+        }
+        .rank-head, .bar-label, .scale, .legend {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .rank-head { font-weight: 600; }
+        .rank-flow {
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            align-items: center;
+            gap: 12px;
+            margin-top: 8px;
+        }
+        .rank-flow ol {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+        .rank-flow li {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            height: 44px;
+            margin: 0;
+        }
+        .rank-flow strong { color: var(--text-color); }
+        .rank-flow svg { width: 100%; height: 132px; overflow: visible; }
+        .rank-flow line {
+            stroke: var(--text-secondary);
+            stroke-width: 1.5;
+            vector-effect: non-scaling-stroke;
+        }
+        .rank-flow .reversal { stroke: var(--accent); stroke-width: 3; }
+        .track {
+            display: flex;
+            height: 14px;
+            background: var(--border-color);
+            margin-top: 5px;
+        }
+        .track i { background: var(--accent); }
+        .control i { background: var(--text-secondary); }
+        .bar-label:not(:first-of-type) { margin-top: 18px; }
+        .scale, .ticks, .legend {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+        .scale { margin-top: 8px; }
+        .scale span { flex: 1; }
+        .scale span:nth-child(2) { text-align: center; }
+        .scale span:last-child { text-align: right; }
+        .legend {
+            justify-content: flex-start;
+            flex-wrap: wrap;
+            column-gap: 18px;
+            margin-bottom: 16px;
+        }
+        .legend span::before {
+            content: "";
+            display: inline-block;
+            width: 13px;
+            height: 9px;
+            margin-right: 6px;
+            background: var(--accent);
+        }
+        .legend span:nth-child(2)::before { background: #808080; }
+        .trace {
+            position: relative;
+            margin-left: 46px;
+            border-block: 1px solid var(--border-color);
+            background: linear-gradient(var(--border-color), var(--border-color)) center / 100% 1px no-repeat;
+        }
+        .trace img {
+            width: 100%;
+            height: clamp(100px, 18vw, 150px);
+            margin: 0;
+            border-radius: 0;
+            box-shadow: none;
+        }
+        .trace + h3 { margin: 28px 0 20px; }
+        .ticks {
+            position: absolute;
+            right: calc(100% + 10px);
+            top: 0;
+            bottom: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: end;
+            line-height: 0;
+        }
+        .trace-scale { margin-left: 46px; }
+        .timeline {
+            display: grid;
+            grid-template-columns: 5.5rem 1fr;
+            align-items: center;
+            margin-top: 14px;
+        }
+        .timeline .track { margin: 0; height: 20px; }
+        .timeline .baseline, .states span:nth-child(2)::before {
+            background: repeating-linear-gradient(120deg, var(--text-secondary) 0 1px, transparent 1px 4px);
+        }
+        .states span:last-child::before { background: var(--border-color); }
+        .timeline-scale { margin-left: 5.5rem; }
+        @media (max-width: 700px) {
+            .bfp-header { padding: calc(var(--spacing-xl) + 60px) 16px 32px; }
+        }
+        @media (max-width: 600px) {
+            .plot { padding: var(--spacing-sm); }
+
+            .rank-flow, .rank-flow li { gap: 6px; }
+            .rank-flow li {
+                flex-direction: column;
+                justify-content: center;
+                gap: 0;
+                line-height: 1.35;
+            }
+            .rank-flow ol:first-child li { align-items: flex-start; }
+            .rank-flow ol:last-child li {
+                align-items: flex-end;
+                flex-direction: column-reverse;
+            }
+            .rank-head, .rank-flow, .bar-label, .timeline { font-size: 0.8125rem; }
+            .legend { column-gap: 10px; }
+            .timeline { grid-template-columns: 4.5rem 1fr; }
+            .timeline-scale { margin-left: 4.5rem; }
         }
     </style>
 </head>
@@ -109,7 +292,7 @@
         </div>
     </nav>
 
-    <header style="text-align: center; padding: calc(var(--spacing-xl) + 60px) var(--spacing-md) var(--spacing-lg); background: var(--section-bg);">
+    <header class="bfp-header">
         <div class="container">
             <nav class="cra-breadcrumb" aria-label="Breadcrumb">
                 <a href="index.html#learning-log">Learning Log</a>
@@ -118,247 +301,140 @@
                 <span class="cra-breadcrumb-sep">/</span>
                 <strong>Bearing Failure Prediction</strong>
             </nav>
-            <h1>Predicting Bearing Failures with 2.88-Hour Accuracy</h1>
-            <p class="bfp-subtitle">How stratified sampling and weighted loss optimization turned a failing model into a production-ready system</p>
+            <h1>Bearing Failure Prediction and Condition Monitoring</h1>
+            <p class="bfp-subtitle">I used 2,156 vibration recordings to investigate whether a maintenance team could predict how long a bearing would last and decide when to inspect it.</p>
+            <div class="bfp-tech-row">
+                <span class="bfp-tech-tag">Python</span>
+                <span class="bfp-tech-tag">Signal Processing</span>
+                <span class="bfp-tech-tag">LightGBM</span>
+                <span class="bfp-tech-tag">PostgreSQL</span>
+                <span class="bfp-tech-tag">FastAPI</span>
+            </div>
         </div>
     </header>
 
     <main id="main">
+        <article>
+            <h2>How long can the machine keep running?</h2>
+            <p>When a bearing starts vibrating more than usual, the maintenance team has a decision to make. Can the inspection wait until the next planned shutdown, or does someone need to stop the machine sooner?</p>
+            <p>I started by trying to predict <strong>remaining useful life</strong> in hours. I used Set 1 of the IMS bearing dataset, a single experiment in which four bearings ran on the same rig. Two sensors monitored each bearing. Every recording contained 20,480 samples per channel at 20 kHz across all eight channels.</p>
+            <p>I measured vibration amplitude, kurtosis and how the signal’s power was distributed across frequencies. I tracked those features over successive recordings, stored them in PostgreSQL and trained Random Forest and LightGBM models. I built a FastAPI endpoint and a Streamlit dashboard around the LightGBM model.</p>
+            <p>I reported a mean absolute error (MAE) of <strong>2.88 hours</strong> on 77 sensor rows from the final 50 hours of the experiment. Across all 972 test rows, MAE was <strong>13.42 hours</strong>. I later withdrew both figures as estimates of failure prediction accuracy. <a href="https://github.com/anudeepreddy332/bearing-failure-prediction/blob/6fcd020f65acbbe1c31be7a258e55b0a12c0d038/docs/archive/README.md">Archived results</a></p>
 
-        <!-- TL;DR -->
-        <h2>TL;DR</h2>
-        <p><strong>2.88-hour prediction accuracy</strong> in the critical 0-50 hour failure zone. Achieved through <strong>weighted loss optimization</strong> (penalizes low-RUL errors 10x more) + <strong>stratified RUL sampling</strong> (fixed train/test distribution mismatch). <strong>Result:</strong> R² improved from -11.9 to 0.9852, with modeled ~$300K annual savings and a projected 98.5% failure prevention in critical zones.</p>
+            <hr>
 
-        <hr>
+            <h2>What happened on a bearing the model had never seen?</h2>
+            <p>I went back through the code that built the test set. My split treated the two sensors on a bearing as independent examples. One axis could land in training and the other in test, even though both rows shared a timestamp, a target and features computed from both sensors.</p>
+            <p>I’d also normalized features across the full run before splitting it. Then I’d let Optuna choose the LightGBM settings on the same rows I used to report the final score. I had no independent test left.</p>
+            <p>I wrote a separate evaluation pipeline to test how much the split mattered. I kept the original feature list and model settings fixed. For each split, I rebuilt the features and used the training rows alone to calculate normalization statistics and fill missing values.</p>
+            <p>Only Bearings 3 and 4 had documented damage. I trained on the entire history of Bearing 4 and tested on Bearing 3, then reversed them. For this comparison I still used the original target, the hours remaining until the rig stopped recording.</p>
 
-        <!-- THE PROBLEM -->
-        <h2>The Problem: $50K Per Unexpected Failure</h2>
-        <p>Manufacturing plants lose <strong>$50K+ per unexpected bearing failure</strong>: downtime, emergency repairs, production losses. Traditional time-based maintenance (replace every 30 days) wastes <strong>$200K annually</strong> replacing perfectly healthy bearings.</p>
-        <p>Existing prediction models are dangerously inaccurate: ±30 hour errors when actual RUL is only 10 hours. That's a <strong>300% error rate</strong>, useless for emergency maintenance planning.</p>
-        <p><strong>My mission:</strong> Predict bearing Remaining Useful Life (RUL) with &lt;5 hour accuracy in critical failure zones using the NASA/UC IMS Bearing Dataset: 984 measurements over 34 days, sampled at 20,480 Hz.</p>
+            <figure>
+                <div class="plot">
+                    <h3>MAE against the run-end proxy</h3>
+                    <div class="bar-label"><span>Split by sensor row</span><strong>20.14 h</strong></div>
+                    <div class="track control" aria-hidden="true"><i style="width: 8.0561%"></i></div>
+                    <div class="bar-label"><span>Train on 4, hold out 3</span><strong>206.89 h</strong></div>
+                    <div class="track" aria-hidden="true"><i style="width: 82.7568%"></i></div>
+                    <div class="bar-label"><span>Train on 3, hold out 4</span><strong>246.02 h</strong></div>
+                    <div class="track" aria-hidden="true"><i style="width: 98.4076%"></i></div>
+                    <div class="scale" aria-hidden="true"><span>0</span><span>125</span><span>250 hours</span></div>
+                </div>
+                <figcaption>In the new evaluation, the row split shared 1,395 bearing timestamps between training and test. Its 20.14-hour error came from a different test sample than the original report. <a href="https://github.com/anudeepreddy332/bearing-failure-prediction/blob/6fcd020f65acbbe1c31be7a258e55b0a12c0d038/reports/evaluation/phase1_validation_leakage_safe/fold_metrics.csv">Fold results</a></figcaption>
+            </figure>
 
-        <hr>
+            <p>I went back to the final 50 hours of the run. This time I scored all 354 sensor rows for each held-out bearing. MAE was <strong>157.87 hours on Bearing 3</strong> and <strong>7.22 hours on Bearing 4</strong>. That gap made me question the one thing I’d taken for granted. How had the experimenters determined when each bearing failed?</p>
 
-        <!-- THE DATA -->
-        <h2>The Data: 34 Days Until Failure</h2>
-        <img loading="lazy" src="images/portfolio-projects/ims-bearing-failure-prediction/degradation_overview.png" alt="Bearing degradation over time showing RMS trends">
-        <p>Four test bearings ran 24/7 under constant 6,000 lb load until failure. Bearings 3 and 4 developed inner race defects and eventually failed catastrophically. Vibration sensors captured data every 10 minutes at 20,480 Hz, both low-frequency degradation trends and high-frequency impact events.</p>
-        <p><strong>Key observation:</strong> RMS (vibration amplitude) steadily increases as bearings degrade, but the rate accelerates dramatically in the final 100 hours before failure. This non-linear behavior is what makes prediction challenging, and what I exploited.</p>
+            <hr>
 
-        <hr>
+            <h2>What the clock could predict without vibration</h2>
+            <p>The experiment records described an inner race defect on Bearing 3 and a rolling element defect on Bearing 4. They documented the damage found by the end of the run. Neither record said when the bearing failed.</p>
+            <p>My labeling code had used the last recording as the failure time for both bearings. That gave both bearings the same countdown, even when their vibration signals looked quite different.</p>
 
-        <!-- APPROACH -->
-        <h2>Approach: A 5-Stage Pipeline</h2>
-        <div style="overflow-x: auto; max-width: 100%; width: 100%; display: block;">
-        <table>
-            <tr><th>Stage</th><th>What I Did</th><th>Impact</th></tr>
-            <tr><td>1. Feature Engineering</td><td>Extracted 380 temporal + frequency features from raw vibration signals</td><td>Captured degradation patterns across time and frequency domains</td></tr>
-            <tr><td>2. Feature Selection</td><td>Correlation + Mutual Information ranking → Top 50 features</td><td>Reduced noise while preserving predictive signal</td></tr>
-            <tr><td>3. Data Split</td><td>Stratified by RUL bins (not time!)</td><td>R² jumped from -11.9 to 0.985</td></tr>
-            <tr><td>4. Loss Function</td><td>Weighted MAE (10x penalty for low-RUL errors)</td><td>Critical zone MAE: 30h → 2.88h</td></tr>
-            <tr><td>5. Hyperparameter Tuning</td><td>Optuna Bayesian optimization (80 trials)</td><td>Fine-tuned LightGBM for production</td></tr>
-        </table>
-        </div>
+            <figure>
+                <div class="plot">
+                    <h3>Share of vibration power at 5–10 kHz</h3>
+                    <div class="legend"><span>Bearing 3</span><span>Bearing 4</span></div>
+                    <div class="trace">
+                        <div class="ticks" aria-hidden="true"><span>60%</span><span>30%</span><span>0%</span></div>
+                        <img src="images/portfolio-projects/ims-bearing-failure-prediction/spectral-power.png" width="1920" height="396" loading="lazy" alt="Across the same recordings, Bearing 3 has about 40 to 52 percent of its vibration power in this band. Bearing 4 has about 13 to 31 percent.">
+                    </div>
+                    <h3>Hours to the last recording for both bearings</h3>
+                    <div class="trace">
+                        <div class="ticks" aria-hidden="true"><span>900</span><span>450</span><span>0</span></div>
+                        <img src="images/portfolio-projects/ims-bearing-failure-prediction/run-countdown.png" width="1920" height="396" loading="lazy" alt="The labels for bearings 3 and 4 coincide at every recording, falling from about 828 hours to zero. Gaps in recording cause steep drops.">
+                    </div>
+                    <div class="scale trace-scale"><span>Recording 1</span><span>2,156</span></div>
+                </div>
+                <figcaption>The top plot averages the two sensors on each bearing. Below, both bearings share one countdown. The sharp drops mark gaps between recordings. <a href="https://github.com/anudeepreddy332/bearing-failure-prediction/blob/6fcd020f65acbbe1c31be7a258e55b0a12c0d038/reports/evaluation/ims_set1_phase_e_identifiability_v1/validation_report.md">Clock test</a></figcaption>
+            </figure>
 
-        <hr>
+            <p>I tested that directly. I took the starting value of the label from one bearing and subtracted the time elapsed at each recording of the other. I repeated the test in both directions.</p>
+            <p><strong>The clock reproduced all 4,312 held-out labels with zero seconds of error.</strong> I could have built a perfect model for this target and still had no idea whether a bearing would survive until the next shutdown.</p>
 
-        <!-- FEATURE ENGINEERING -->
-        <h2>Feature Engineering: From Raw Signals to 380 Features</h2>
-        <img loading="lazy" src="images/portfolio-projects/ims-bearing-failure-prediction/feature_importance.png" alt="Top 10 most important features">
+            <hr>
 
-        <p>I extracted four categories of features from the raw 20,480 Hz vibration signals:</p>
+            <h2>From predicting failure to detecting a change</h2>
+            <p>Tuning LightGBM again could only help it predict when recording stopped. To estimate remaining life, I needed a failure time or at least a window in which the failure occurred. I checked <a href="https://github.com/anudeepreddy332/bearing-failure-prediction/blob/6fcd020f65acbbe1c31be7a258e55b0a12c0d038/data/manifests/ims_set2_event_evidence/v1/adjudication_summary.json">IMS Set 2</a> for that evidence and found the same gap.</p>
+            <p>So I built a condition monitor around a question I could answer from the readings alone. Had a bearing’s vibration moved away from its own baseline and stayed there?</p>
+            <p>I rebuilt the pipeline so I could trace an alert back to the sensor readings that triggered it. I recorded a hash for each file, mapped each channel to its bearing and replayed the recordings in order. The monitor could use only what was available at the time of each decision.</p>
+            <p>The first 288 observations established a baseline for each sensor. For each new reading, I measured the median distance to its ten closest baseline examples and averaged the scores from both sensors. The monitor withheld a decision during calibration or when it lacked either sensor reading.</p>
+            <p>To keep an isolated spike from triggering an inspection alert, I required six consecutive readings above the threshold. The alert cleared after six consecutive readings at or below a lower reset threshold.</p>
+            <p>I then compared the monitor with a timer that switched on after seven days for every bearing on the rig.</p>
 
-        <h3>1. Temporal Features (Rolling Stats, EMAs, Slopes)</h3>
-        <p>Exponential moving averages smooth sensor noise while preserving trends. EMAs weight recent data more heavily, critical for detecting accelerating degradation.</p>
-        <pre><code>rms_mean_ema_10 = df['rms_mean'].ewm(span=10).mean()
-rms_mean_slope_5 = (df['rms_mean'] - df['rms_mean'].shift(5)) / 5</code></pre>
+            <figure>
+                <div class="plot">
+                    <h3>Vibration alerts vs. a seven-day timer</h3>
+                    <div class="legend states"><span>In alert</span><span>Calibrating</span><span>Off</span></div>
+                    <div class="timeline"><span>Timer</span><div class="track" role="img" aria-label="The timer stayed on from recording 157 through 2,156"><span style="flex: 156"></span><i style="flex: 2000"></i></div></div>
+                    <div class="timeline"><span>Bearing 1</span><div class="track" role="img" aria-label="Persistent alert on recordings 530 to 1,030 and 1,515 to 2,156"><span class="baseline" style="flex: 288"></span><span style="flex: 241"></span><i style="flex: 501"></i><span style="flex: 484"></span><i style="flex: 642"></i></div></div>
+                    <div class="timeline"><span>Bearing 2</span><div class="track" role="img" aria-label="Persistent alert on recordings 1,761 to 2,156"><span class="baseline" style="flex: 288"></span><span style="flex: 1472"></span><i style="flex: 396"></i></div></div>
+                    <div class="timeline"><span>Bearing 3</span><div class="track" role="img" aria-label="Persistent alert on recordings 922 to 2,156"><span class="baseline" style="flex: 288"></span><span style="flex: 633"></span><i style="flex: 1235"></i></div></div>
+                    <div class="timeline"><span>Bearing 4</span><div class="track" role="img" aria-label="Persistent alert on recordings 1,242 to 2,156"><span class="baseline" style="flex: 288"></span><span style="flex: 953"></span><i style="flex: 915"></i></div></div>
+                    <div class="scale timeline-scale"><span>Recording 1</span><span>2,156</span></div>
+                </div>
+                <figcaption>Bearing 1 triggered first, cleared and triggered again. Its final condition was undocumented, so I couldn’t tell whether those alerts were false alarms. <a href="https://github.com/anudeepreddy332/bearing-failure-prediction/blob/6fcd020f65acbbe1c31be7a258e55b0a12c0d038/reports/evaluation/ims_set1_clock_comparator_proof_v1/trajectory_metrics.jsonl">Bearing histories</a></figcaption>
+            </figure>
 
-        <h3>2. Frequency Features (Bandpower Analysis)</h3>
-        <p>Bearing defects generate energy at specific frequencies. The 1-5 kHz band captures defect frequencies; 5-10 kHz captures high-frequency impacts.</p>
-        <pre><code>bp_1k_5k = bandpower(signal, fs=20480, fmin=1000, fmax=5000)
-bp_5k_10k = bandpower(signal, fs=20480, fmin=5000, fmax=10000)</code></pre>
+            <p>The monitor and timer disagreed at <strong>4,311 of 8,624</strong> matched bearing timestamps, including calibration. Disagreement alone couldn’t tell me which approach made better inspection decisions. Would the monitor at least point me to the same bearing first if I changed its settings?</p>
 
-        <h3>3. Statistical Features (Kurtosis, Z-scores)</h3>
-        <p>Kurtosis measures impulsiveness: sharp spikes when balls hit crack edges. Z-scores detect outliers indicating abnormal behavior.</p>
+            <hr>
 
-        <h3>4. Cross-Bearing Features</h3>
-        <p>Multi-axis aggregates capture asymmetric degradation patterns, when one bearing axis degrades faster than others.</p>
+            <h2>Why I stopped short of recommending inspections</h2>
+            <p>Before running the comparison, I’d set two conditions. As I varied the monitor settings, the bearings had to keep the same order both by how often they were in alert and by when they first triggered.</p>
+            <p>Waiting longer filters out brief spikes but delays the response to a sustained change. I doubled the persistence requirement from six consecutive readings to twelve and replayed the same recordings.</p>
 
-        <h3>Why Temporal Features Won (2.5x Better)</h3>
-        <p>Raw statistics are noisy and volatile. A 10-point EMA filters noise but still captures the true degradation trend. The <strong>top feature</strong> was <code>bp_1k_5k_mean_ema_10</code>: defect frequency energy, smoothed with exponential weighting.</p>
+            <figure class="ranking">
+                <div class="plot">
+                    <div class="rank-head"><span>6 readings</span><span>12 readings</span></div>
+                    <div class="rank-flow">
+                        <ol aria-label="Observations in persistent alert by bearing with six consecutive readings required">
+                            <li><strong>Bearing 3</strong> <strong>1,235</strong></li>
+                            <li><span>Bearing 1</span> <span>1,143</span></li>
+                            <li><span>Bearing 4</span> <span>915</span></li>
+                            <li><span>Bearing 2</span> <span>396</span></li>
+                        </ol>
+                        <svg viewBox="0 0 100 132" preserveAspectRatio="none" aria-hidden="true">
+                            <line x1="0" y1="44" x2="100" y2="0"/>
+                            <line x1="0" y1="88" x2="100" y2="44"/>
+                            <line x1="0" y1="132" x2="100" y2="88"/>
+                            <line class="reversal" x1="0" y1="0" x2="100" y2="132"/>
+                        </svg>
+                        <ol aria-label="Observations in persistent alert by bearing with twelve consecutive readings required">
+                            <li><span>1,055</span> <span>Bearing 1</span></li>
+                            <li><span>875</span> <span>Bearing 4</span></li>
+                            <li><span>390</span> <span>Bearing 2</span></li>
+                            <li><strong>334</strong> <strong>Bearing 3</strong></li>
+                        </ol>
+                    </div>
+                </div>
+                <figcaption>Bearing 3 went from first to last. Each count is the number of readings in alert out of 1,868 after calibration. <a href="https://github.com/anudeepreddy332/bearing-failure-prediction/blob/6fcd020f65acbbe1c31be7a258e55b0a12c0d038/reports/evaluation/ims_set1_clock_comparator_proof_v1/sensitivity_stability.json">Sensitivity results</a></figcaption>
+            </figure>
 
-        <hr>
-
-        <!-- FIRST FAILURE -->
-        <h2>The First Failure: Distribution Mismatch (R² = -11.9)</h2>
-        <img loading="lazy" src="images/portfolio-projects/ims-bearing-failure-prediction/train_test_split_comparison.png" alt="Time-based vs Stratified Split comparison">
-
-        <h3>What Went Wrong</h3>
-        <p>My initial approach used a standard <strong>time-based train/test split</strong>:</p>
-        <ul>
-            <li><strong>Training set:</strong> Early degradation (RUL 263-827 hours), mostly healthy bearings</li>
-            <li><strong>Test set:</strong> Late degradation + failure (RUL 0-263 hours), failing bearings</li>
-        </ul>
-        <p><strong>The disaster:</strong> The model learned patterns from healthy bearings but was tested on late-stage failures it had <em>never seen</em> during training. Result: <strong>R² = -11.9</strong>, worse than random guessing!</p>
-
-        <h3>The Breakthrough: Stratified Sampling by RUL</h3>
-        <p>Instead of splitting by time, I created <strong>stratified samples by RUL bins</strong>:</p>
-        <ul>
-            <li>Bins: [0-50h], [50-100h], [100-150h], ..., [500+h]</li>
-            <li>Each bin split 80/20 into train and test</li>
-            <li><strong>Critical insight:</strong> Both sets now contain examples from ALL degradation stages</li>
-        </ul>
-        <p><strong>Impact:</strong> R² improved from -11.9 to 0.9852, the model finally learned the full degradation progression.</p>
-
-        <hr>
-
-        <!-- SECOND BREAKTHROUGH -->
-        <h2>The Second Breakthrough: Weighted Loss Function</h2>
-        <img loading="lazy" src="images/portfolio-projects/ims-bearing-failure-prediction/weighted_loss_impact.png" alt="Impact of weighted loss on MAE by RUL range">
-
-        <h3>The Problem: Not All Errors Are Equal</h3>
-        <p>Standard MAE treats all errors equally. But a 30-hour error has <strong>drastically different consequences</strong> depending on actual RUL:</p>
-        <ul>
-            <li><strong>At RUL = 500h:</strong> 30h error = 6% (acceptable, bearing is still healthy)</li>
-            <li><strong>At RUL = 10h:</strong> 30h error = 300% (catastrophic: you think you have 40 hours but only have 10!)</li>
-        </ul>
-
-        <h3>The Solution: Custom Weighted Loss</h3>
-        <p>I implemented a loss function that <strong>penalizes low-RUL errors 10x more</strong>:</p>
-        <pre><code>def weighted_mae(y_true, y_pred):
-    errors = abs(y_true - y_pred)
-    weights = 1.0 + (1.0 / (y_true + 10))
-    # RUL=10h  → weight=1.1   (11x penalty)
-    # RUL=500h → weight=1.002 (minimal penalty)
-    return (errors * weights).mean()</code></pre>
-        <p><strong>Impact:</strong> Critical zone (0-50h) MAE dropped from 30h to <strong>2.88h</strong>, a 10x improvement where it matters most!</p>
-
-        <hr>
-
-        <!-- HYPERPARAMETER TUNING -->
-        <h2>Hyperparameter Tuning: 80 Trials with Optuna</h2>
-        <p>Bayesian optimization searched through 80 hyperparameter combinations for LightGBM:</p>
-        <pre><code>best_params = {
-    'num_leaves': 122,
-    'learning_rate': 0.0302,
-    'n_estimators': 350,
-    'max_depth': 9,
-    'subsample': 0.853,
-    'colsample_bytree': 0.855,
-    'reg_alpha': 0.079,
-    'reg_lambda': 0.168
-}</code></pre>
-        <p>Total tuning time: <strong>45 minutes</strong> on a standard laptop. Optuna's smart search found better parameters in 80 trials than grid search would in 1000+.</p>
-
-        <hr>
-
-        <!-- RESULTS -->
-        <h2>Results: Before vs After</h2>
-        <img loading="lazy" src="images/portfolio-projects/ims-bearing-failure-prediction/before_after_comparison.png" alt="Before and After optimization results">
-
-        <div style="overflow-x: auto; max-width: 100%; width: 100%; display: block;">
-        <table>
-            <tr><th>Metric</th><th>Before (Baseline)</th><th>After (Optimized)</th></tr>
-            <tr><td>Critical Zone MAE (0-50h)</td><td>~30 hours</td><td><strong>2.88 hours</strong></td></tr>
-            <tr><td>Overall MAE</td><td>258.8 hours</td><td><strong>13.42 hours</strong></td></tr>
-            <tr><td>Test R²</td><td>-14.58</td><td><strong>0.9852</strong></td></tr>
-            <tr><td>Variance Explained</td><td>N/A (negative)</td><td><strong>98.5%</strong></td></tr>
-        </table>
-        </div>
-
-        <h3>Performance by RUL Range</h3>
-        <img loading="lazy" src="images/portfolio-projects/ims-bearing-failure-prediction/rul_range_performance.png" alt="Model performance across different RUL ranges">
-
-        <div style="overflow-x: auto; max-width: 100%; width: 100%; display: block;">
-        <table>
-            <tr><th>RUL Range</th><th>MAE (hours)</th><th>Use Case</th></tr>
-            <tr><td><strong>0-50h (Critical)</strong></td><td><strong>2.88</strong></td><td>Emergency maintenance: trigger within 24 hours</td></tr>
-            <tr><td>50-100h (Warning)</td><td>4.77</td><td>Schedule maintenance within 2-3 days</td></tr>
-            <tr><td>100-150h (Alert)</td><td>10.77</td><td>Plan maintenance this week</td></tr>
-            <tr><td>150-300h (Monitor)</td><td>~17</td><td>Track closely, no immediate action</td></tr>
-            <tr><td>300+h (Healthy)</td><td>~15</td><td>Baseline monitoring, no concerns</td></tr>
-        </table>
-        </div>
-        <p><strong>Model behavior:</strong> Accuracy is highest where it matters most (imminent failures) and gracefully degrades for less critical predictions. Exactly what production systems need.</p>
-
-        <hr>
-
-        <!-- PHYSICS -->
-        <h2>Understanding Bearing Failure Physics</h2>
-        <img loading="lazy" src="images/portfolio-projects/ims-bearing-failure-prediction/rms_kurtosis_behavior.png" alt="RMS vs Kurtosis behavior over time">
-
-        <p><strong>Surprising observation:</strong> RMS rises throughout degradation, but kurtosis peaks mid-failure then <em>drops</em> near catastrophic failure. Why?</p>
-        <ul>
-            <li><strong>Early failure (RUL 300-500h):</strong> Micro-cracks develop. Both RMS and kurtosis rise as balls start hitting crack edges, creating sharp impacts.</li>
-            <li><strong>Mid failure (RUL 100-300h):</strong> Kurtosis peaks. Cracks widen, creating distinct impacts every time a ball crosses a crack.</li>
-            <li><strong>Late failure (RUL 0-100h):</strong> RMS peaks but kurtosis <strong>falls</strong>. Cracks become so large there's continuous metal-on-metal grinding instead of distinct impacts. The signal becomes Gaussian (continuous noise) rather than impulsive.</li>
-        </ul>
-        <p>This physics insight guided feature engineering, explaining why both RMS-based and kurtosis-based features are necessary but tell different parts of the story.</p>
-
-        <hr>
-
-        <!-- BUSINESS IMPACT -->
-        <h2>Business Impact: Modeled ~$300K Annual Savings</h2>
-        <div style="overflow-x: auto; max-width: 100%; width: 100%; display: block;">
-        <table>
-            <tr><th>Metric</th><th>Before (Time-based)</th><th>After (Predictive)</th></tr>
-            <tr><td>Strategy</td><td>Replace every 30 days</td><td>Replace when RUL &lt; 100h</td></tr>
-            <tr><td>Premature Replacements</td><td>40% ($200K waste)</td><td><strong>0%</strong></td></tr>
-            <tr><td>Unexpected Failures</td><td>5% ($300K downtime)</td><td><strong>1.5%</strong> (98.5% caught)</td></tr>
-            <tr><td>Annual Cost</td><td>$500K</td><td><strong>$200K</strong></td></tr>
-            <tr><td><strong>Savings</strong></td><td>N/A</td><td><strong>$300K/year (60%)</strong></td></tr>
-        </table>
-        </div>
-
-        <hr>
-
-        <!-- DASHBOARD -->
-        <h2>Production Deployment: Streamlit Dashboard</h2>
-        <img loading="lazy" src="images/portfolio-projects/ims-bearing-failure-prediction/dashboard_screenshot-0.png" alt="Interactive Streamlit dashboard for bearing health monitoring">
-
-        <p>Built an interactive dashboard for real-time monitoring:</p>
-        <ul>
-            <li><strong>RUL predictions with confidence intervals</strong></li>
-            <li><strong>Risk-based alerts:</strong> Critical (&lt;50h), Warning (50-100h), Normal (&gt;100h)</li>
-            <li><strong>Degradation trend visualization</strong>: RMS, kurtosis, bandpower over time</li>
-            <li><strong>Maintenance scheduling</strong>: optimal replacement timing recommendations</li>
-        </ul>
-
-        <hr>
-
-        <!-- KEY LEARNINGS -->
-        <h2>Key Learnings</h2>
-        <p><strong>1. Distribution mismatch kills models.</strong> Time-based splits fail catastrophically for degradation data. Stratified RUL sampling ensures train/test alignment, fixing R² from -11.9 to 0.985.</p>
-        <p><strong>2. Not all errors are equal.</strong> A 30h error at RUL=10h is 10x worse than at RUL=500h. Custom weighted loss reduced critical zone MAE by 10x (30h → 2.88h).</p>
-        <p><strong>3. Temporal features dominate.</strong> EMAs and rolling statistics outperformed raw features by 2.5x. They smooth noise while preserving trends and react quickly to accelerating failures.</p>
-        <p><strong>4. Physics matters.</strong> Understanding failure mechanics (RMS rises, kurtosis peaks then falls) guided feature engineering. Domain knowledge + ML = better predictions.</p>
-
-        <hr>
-
-        <!-- TECH STACK -->
-        <h2>Tech Stack</h2>
-        <ul>
-            <li><strong>ML:</strong> LightGBM 4.1, scikit-learn 1.3, Optuna 3.4</li>
-            <li><strong>Data:</strong> pandas 2.1, NumPy 1.26, SciPy 1.11</li>
-            <li><strong>Database:</strong> PostgreSQL 15, SQLAlchemy 2.0</li>
-            <li><strong>Visualization:</strong> Streamlit 1.28, Plotly 5.18, Matplotlib 3.8</li>
-            <li><strong>Languages:</strong> Python 3.13, SQL</li>
-        </ul>
-
-        <hr>
-
-        <!-- BOTTOM LINE -->
-        <h2>Bottom Line</h2>
-        <p>Bearings fail in predictable patterns, <strong>if you capture the right signals and learn from all degradation stages</strong>.</p>
-        <p>Three innovations transformed a failing model (R² = -11.9) into a production system (R² = 0.9852):</p>
-        <ol>
-            <li><strong>Stratified sampling</strong>: train/test distribution alignment</li>
-            <li><strong>Weighted loss</strong>: accuracy prioritized where it matters</li>
-            <li><strong>Temporal features</strong>: noise smoothing with trend preservation</li>
-        </ol>
-        <p><strong>Result:</strong> 2.88h accuracy in critical zones, with modeled ~$300K annual savings and a projected 98.5% failure prevention in critical zones.</p>
-        <p><strong>GitHub:</strong> <a href="https://github.com/anudeepreddy332/ims-bearing-failure-prediction" target="_blank" rel="noopener noreferrer">Full code, pipeline, and documentation →</a></p>
-
+            <p><strong>Six of the eight variations changed the ranking.</strong> I’d saved the total counts for each variation but left out the first alert timestamps. That meant I couldn’t check the second condition for any of the eight.</p>
+            <p><strong>I stopped at condition monitoring.</strong> I could reproduce the alerts. I already knew which bearings had damage. Tuning the rule until those bearings came first would repeat my original mistake of using the same data to choose a model and judge it. The rule failed the checks I’d set in advance, so I rejected it for scheduling inspections.</p>
+            <p><a href="https://github.com/anudeepreddy332/bearing-failure-prediction">Project on GitHub</a> · <a href="https://github.com/anudeepreddy332/bearing-failure-prediction/blob/6fcd020f65acbbe1c31be7a258e55b0a12c0d038/docs/RESEARCH_CLOSEOUT.md">Research closeout and claims ledger</a></p>
+        </article>
         <a href="index.html#projects" class="back-link">← Back to Projects</a>
     </main>
 
@@ -382,20 +458,21 @@ bp_5k_10k = bandpower(signal, fs=20480, fmin=5000, fmax=10000)</code></pre>
     <script src="shared.js"></script>
     <script type="application/ld+json">
     {
-      "": "https://schema.org",
-      "": "Article",
-      "headline": "Bearing Failure Prediction | The Machinist",
+      "@context": "https://schema.org",
+      "@type": "Article",
+      "headline": "Bearing Failure Prediction and Condition Monitoring",
+      "description": "I used vibration data from an industrial bearing test rig to estimate remaining useful life, then tested whether the same signals could guide inspections.",
       "author": {
-        "": "Person",
-        "name": "Anudeep",
+        "@type": "Person",
+        "name": "Anudeep Reddy",
         "url": "https://themachinist.org"
       },
       "publisher": {
-        "": "Organization",
+        "@type": "Organization",
         "name": "The Machinist",
         "url": "https://themachinist.org"
       },
-      "url": "https://themachinist.org/bearing-failure-prediction-case-study.html"
+      "url": "https://themachinist.org/bearing-failure-prediction-case-study"
     }
     </script>
 </body>
